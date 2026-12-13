@@ -4766,7 +4766,7 @@
             "dist": {
                 "type": "path",
                 "url": "upstream-configuration",
-                "reference": "55accb5f86a680897adef1843080d45b4120fdb9"
+                "reference": "bfff5a6216155d9613a39b142e1e11514d2a1452"
             },
             "require": {
                 "composer/installers": "^2.0",
@@ -4796,7 +4796,7 @@
                 "drupal/commerce": "<3.3.13",
                 "drupal/commerce_shipping": "<3.0.6",
                 "drupal/cookies": "<1.2.17",
-                "drupal/core": "<11.4.14",
+                "drupal/core": "<11.4.14 || 11.4.x-dev",
                 "guzzlehttp/guzzle": "<7.17.4",
                 "league/csv": "<9.28.1 || >=9.29.0 <9.29.1",
                 "symfony/filesystem": "<7.4.23",
