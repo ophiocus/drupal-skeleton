@@ -32,7 +32,7 @@
         "drupal/commerce": "<3.3.13",
         "drupal/commerce_shipping": "<3.0.6",
         "drupal/cookies": "<1.2.17",
-        "drupal/core": "<11.4.14",
+        "drupal/core": "<11.4.14 || 11.4.x-dev",
         "guzzlehttp/guzzle": "<7.17.4",
         "league/csv": "<9.28.1 || >=9.29.0 <9.29.1",
         "symfony/filesystem": "<7.4.23",
