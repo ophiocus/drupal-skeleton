@@ -90,22 +90,57 @@ final class ReportController extends ControllerBase {
    */
   public function csv(): Response {
     $out = fopen('php://temp', 'w+');
-    fputcsv($out, ['line', 'advertiser', 'day', 'space', 'source', 'views', 'clicks'], ',', '"', '');
+    // Column names and sources in the site's language, as on screen: the
+    // file is read by people, never parsed back.
+    $header = [
+      $this->t('Booking or house banner'),
+      $this->t('Advertiser'),
+      $this->t('Day'),
+      $this->t('Space'),
+      $this->t('Source'),
+      $this->t('Views'),
+      $this->t('Clicks'),
+    ];
+    fputcsv($out, array_map('strval', $header), ',', '"', '');
     foreach ($this->lines() as $line) {
       foreach ($line['rows'] as $row) {
         $values = [$line['label'], $line['advertiser']];
-        array_push($values, $row['day'], $row['slot'], $row['source'], $row['views'], $row['clicks']);
+        array_push($values, $row['day'], $row['slot'], $this->sourceLabel((string) $row['source']), $row['views'], $row['clicks']);
         fputcsv($out, $values, ',', '"', '');
       }
     }
     rewind($out);
     $csv = (string) stream_get_contents($out);
     fclose($out);
+    $file = preg_replace('/[^a-z0-9-]+/', '-', mb_strtolower((string) $this->t('banners-report'))) ?: 'banners-report';
     return new Response($csv, 200, [
       'Content-Type' => 'text/csv; charset=utf-8',
-      'Content-Disposition' => 'attachment; filename="banners-report.csv"',
+      'Content-Disposition' => 'attachment; filename="' . trim($file, '-') . '.csv"',
       'Cache-Control' => 'no-store',
     ]);
+  }
+
+  /**
+   * A counting source as a reader would name it.
+   *
+   * @param string $source
+   *   A source as AdCounter stores it (AdCounter::SOURCE).
+   *
+   * @return string
+   *   The source in the site's language.
+   */
+  private function sourceLabel(string $source): string {
+    if ($source === 'booking' || AdCounter::sourceBooking($source) !== NULL) {
+      return (string) $this->t('booking');
+    }
+    if (str_starts_with($source, 'provider:')) {
+      return (string) $this->t('provider @name', ['@name' => substr($source, 9)]);
+    }
+    return match ($source) {
+      'house' => (string) $this->t('house banner'),
+      'email' => (string) $this->t('email'),
+      default => $source,
+    };
   }
 
   /**
