@@ -133,6 +133,9 @@ RUN apt-get update \
 #   deflate  the base image compresses HTML, CSS, JavaScript and XML, but
 #            not JSON: JSON endpoints (map frames, REST, autocomplete) left
 #            the origin uncompressed, several hundred KB per map frame.
+#   robots   core's .htaccess lets every static file be kept for a year,
+#            robots.txt included, so a crawler may hold a wrong one that
+#            long. One hour here; every other static file keeps its year.
 ARG APACHE_PREFORK="3 2 6 20"
 # APCu is built from its tagged GitHub release, not `pecl install`: on
 # 2026-10-21 pecl.php.net answered HTTP 500 for hours and no site could
@@ -184,6 +187,13 @@ RUN set -eux; \
       '    AddOutputFilterByType DEFLATE application/json' \
       '</IfModule>' \
       > /etc/apache2/conf-enabled/zz-platform-deflate.conf; \
+    printf '%s\n' \
+      '<IfModule mod_expires.c>' \
+      '    <Files "robots.txt">' \
+      '        ExpiresDefault "access plus 1 hour"' \
+      '    </Files>' \
+      '</IfModule>' \
+      > /etc/apache2/conf-enabled/zz-platform-robots.conf; \
     php -m | grep -qx apcu; \
     apache2ctl -t
 
