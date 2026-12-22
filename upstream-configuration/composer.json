@@ -49,6 +49,6 @@
         "symfony/validator": "<7.4.23",
         "symfony/yaml": "<7.4.23",
         "twig/html-extra": "<3.31.1",
-        "twig/twig": "<3.31.1"
+        "twig/twig": "<3.32.1"
     }
 }
