@@ -7,6 +7,9 @@ you whether the foundation you cloned is recent enough.
 
 ## 2026-12-21 — robots.txt is cached for an hour, not a year
 
+- Security: `twig/twig` floor `<3.32.1` in `upstream-configuration` (CVE-2026-156287, high: sandbox bypass when
+  sandboxed renders interleave; CVE-2026-156286 and CVE-2026-156288, low). The lock moves `twig/twig` to 3.32.1,
+  `twig/html-extra` to 3.32.0 and `pear/pear-core-minimal` to 1.10.19. Sites take it with the next upstream sync.
 - `Dockerfile`: Apache answers `robots.txt` with `max-age=3600`. Core's `.htaccess` gave it the
   one-year header every static file gets, so a crawler could keep a wrong file that long. Other
   static files are unchanged. `docs/GOOGLE_BUSINESS.md`.
