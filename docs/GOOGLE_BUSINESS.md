@@ -96,6 +96,13 @@ buy any of it. What counts:
 | `deploy/settings.prod.php` | The sitemap's base URL is `https://<APEX>`. The host runs `drush cron` without `--uri`, and without this every `<loc>` read `http://default`. |
 | `deploy/entrypoint.sh` | At container start, `robots.txt` gets `Sitemap: https://<APEX>/sitemap.xml`, unless it already names a sitemap or `ROBOTS_SITEMAP=0`. It also gets `Allow: /core/*.woff2`, `*.woff` and `*.ttf` next to core's own image lines: core disallows `/core/` and allows its CSS, JS and images back, but not its fonts, so Google reported a core theme's fonts as blocked resources. |
 
+**robots.txt is kept for one hour, not one year.** Core's `.htaccess` puts
+`Cache-Control: max-age=31536000` on every static file. The image's Apache
+configuration (`Dockerfile`, `zz-platform-robots.conf`) sets one hour for
+`robots.txt` alone, so a crawler that honours the header drops a wrong rule
+within the hour. It does not clear a copy a crawler already holds. Check:
+`curl -sI https://example.com/robots.txt | grep -i cache-control`.
+
 **Why robots.txt is written at start.** `robots.txt` is core's scaffold file,
 served by Apache before Drupal sees the request. So no module or config
 can add to it, and the address it needs is the environment's own

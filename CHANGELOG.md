@@ -5,6 +5,12 @@ loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Skeletons don't really do semantic versioning — date stamps tell
 you whether the foundation you cloned is recent enough.
 
+## 2026-12-21 — robots.txt is cached for an hour, not a year
+
+- `Dockerfile`: Apache answers `robots.txt` with `max-age=3600`. Core's `.htaccess` gave it the
+  one-year header every static file gets, so a crawler could keep a wrong file that long. Other
+  static files are unchanged. `docs/GOOGLE_BUSINESS.md`.
+
 ## 2026-11-15 — CI spends fewer Actions minutes; the deploy host's key is pinned
 
 - `composer-audit.yml` is retired; `upstream/OWNERSHIP` still lists it so the next sync deletes it
