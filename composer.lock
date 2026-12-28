@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "45578ac5553a3de0b45ffba439950396",
+    "content-hash": "281e3435b0435e217fc03120b6bb0961",
     "packages": [
         {
             "name": "asm89/stack-cors",
@@ -2278,17 +2278,17 @@
         },
         {
             "name": "drupal/maper",
-            "version": "1.0.0-alpha3",
+            "version": "1.0.0-alpha4",
             "source": {
                 "type": "git",
                 "url": "https://git.drupalcode.org/project/maper.git",
-                "reference": "1.0.0-alpha3"
+                "reference": "1.0.0-alpha4"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://ftp.drupal.org/files/projects/maper-1.0.0-alpha3.zip",
-                "reference": "1.0.0-alpha3",
-                "shasum": "6f62345b3664a091e0cb9fb5f3c6747d33b0e74e"
+                "url": "https://ftp.drupal.org/files/projects/maper-1.0.0-alpha4.zip",
+                "reference": "1.0.0-alpha4",
+                "shasum": "79f91290dad98a585388a512afe9c6e40546861f"
             },
             "require": {
                 "drupal/core": "^11.2",
@@ -2301,8 +2301,8 @@
             "type": "drupal-module",
             "extra": {
                 "drupal": {
-                    "version": "1.0.0-alpha3",
-                    "datestamp": "1792956907",
+                    "version": "1.0.0-alpha4",
+                    "datestamp": "1798470250",
                     "security-coverage": {
                         "status": "not-covered",
                         "message": "Project has not opted into security advisory coverage!"
@@ -2321,6 +2321,10 @@
             ],
             "description": "Maps at their best zoom plus the surrounding area, drawn server-side from cached vector tiles, with a replaceable Vue skin.",
             "homepage": "https://www.drupal.org/project/maper",
+            "keywords": [
+                "Actively maintained",
+                "Content display"
+            ],
             "support": {
                 "source": "https://git.drupalcode.org/project/maper",
                 "issues": "https://www.drupal.org/project/issues/maper"
@@ -3083,16 +3087,16 @@
         },
         {
             "name": "egulias/email-validator",
-            "version": "4.0.5",
+            "version": "4.0.7",
             "source": {
                 "type": "git",
                 "url": "https://github.com/egulias/EmailValidator.git",
-                "reference": "9bef884e12278a7b89b64adbfb9379c021d3c102"
+                "reference": "e5e9c9f956ab8539002cc7c5569f119cd7b599b5"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/egulias/EmailValidator/zipball/9bef884e12278a7b89b64adbfb9379c021d3c102",
-                "reference": "9bef884e12278a7b89b64adbfb9379c021d3c102",
+                "url": "https://api.github.com/repos/egulias/EmailValidator/zipball/e5e9c9f956ab8539002cc7c5569f119cd7b599b5",
+                "reference": "e5e9c9f956ab8539002cc7c5569f119cd7b599b5",
                 "shasum": ""
             },
             "require": {
@@ -3138,7 +3142,7 @@
             ],
             "support": {
                 "issues": "https://github.com/egulias/EmailValidator/issues",
-                "source": "https://github.com/egulias/EmailValidator/tree/4.0.5"
+                "source": "https://github.com/egulias/EmailValidator/tree/4.0.7"
             },
             "funding": [
                 {
@@ -3146,7 +3150,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-22T16:52:20+00:00"
+            "time": "2026-12-28T15:37:14+00:00"
         },
         {
             "name": "firebase/php-jwt",
@@ -4144,16 +4148,16 @@
         },
         {
             "name": "masterminds/html5",
-            "version": "2.12.0",
+            "version": "2.14.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Masterminds/html5-php.git",
-                "reference": "15e16663bd6f512352209d0e3a789c0a691c0d9b"
+                "reference": "c5f3b76a93ceee2344b916078e0eda8e2f1118ff"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Masterminds/html5-php/zipball/15e16663bd6f512352209d0e3a789c0a691c0d9b",
-                "reference": "15e16663bd6f512352209d0e3a789c0a691c0d9b",
+                "url": "https://api.github.com/repos/Masterminds/html5-php/zipball/c5f3b76a93ceee2344b916078e0eda8e2f1118ff",
+                "reference": "c5f3b76a93ceee2344b916078e0eda8e2f1118ff",
                 "shasum": ""
             },
             "require": {
@@ -4206,9 +4210,9 @@
             ],
             "support": {
                 "issues": "https://github.com/Masterminds/html5-php/issues",
-                "source": "https://github.com/Masterminds/html5-php/tree/2.12.0"
+                "source": "https://github.com/Masterminds/html5-php/tree/2.14.0"
             },
-            "time": "2026-10-25T08:57:58+00:00"
+            "time": "2026-12-28T16:04:39+00:00"
         },
         {
             "name": "mck89/peast",
@@ -4765,7 +4769,7 @@
             "dist": {
                 "type": "path",
                 "url": "upstream-configuration",
-                "reference": "ff93a75b2eaec222e678802e5d8363bc2987bbd7"
+                "reference": "4e7b6e10f02d886c5d6e7f44738a5d382808214b"
             },
             "require": {
                 "composer/installers": "^2.0",
@@ -4778,7 +4782,7 @@
                 "drupal/encrypt": "^3.2",
                 "drupal/google_tag": "^2.0",
                 "drupal/key": "^1.22",
-                "drupal/maper": "1.0.0-alpha3",
+                "drupal/maper": "1.0.0-alpha4",
                 "drupal/metatag": "^2.2",
                 "drupal/pathauto": "^1.15",
                 "drupal/real_aes": "^2.6",
@@ -4797,6 +4801,7 @@
                 "drupal/commerce_shipping": "<3.0.6",
                 "drupal/cookies": "<1.2.17",
                 "drupal/core": "<11.4.15 || 11.4.x-dev",
+                "egulias/email-validator": "<4.0.7",
                 "guzzlehttp/guzzle": "<7.19.1 || >=8.0.0 <8.8.1",
                 "league/csv": "<9.28.1 || >=9.29.0 <9.29.1",
                 "symfony/cache": "<7.4.27 || >=8.0.0 <8.1.15 || >=8.2.0 <8.2.2",
@@ -15480,7 +15485,14 @@
             "time": "2026-12-09T11:00:09+00:00"
         }
     ],
-    "aliases": [],
+    "aliases": [
+        {
+            "package": "masterminds/html5",
+            "version": "2.14.0.0",
+            "alias": "2.12.0",
+            "alias_normalized": "2.12.0.0"
+        }
+    ],
     "minimum-stability": "dev",
     "stability-flags": {},
     "prefer-stable": true,
