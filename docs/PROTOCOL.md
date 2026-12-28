@@ -447,7 +447,9 @@ BATTLE_SCARS §41 and §42.
 
 **Pinning.** maper is in alpha, and alphas carry no upgrade path (reinstall
 between them), so the baseline pins an exact version, never a range. Moving
-the pin is a deliberate upstream change, with the reinstall in its notes.
+the pin is a deliberate upstream change, with the reinstall in its notes. From
+alpha4 on, the release notes say when none is needed (alpha3 → alpha4: new code
+only).
 
 ### D24 — A visits report in the admin: ga4_report, the first upstream module
 

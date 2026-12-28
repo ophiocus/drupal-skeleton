@@ -130,6 +130,25 @@ fails stops and waits for the upstream.
    re-resolved, already audited and tested.
 4. Merge, and the site deploys.
 
+### When core's own pin blocks the fix
+
+`drupal/core-recommended` pins some libraries to a patch range (`~2.12.0`). When the fixed version is
+outside that range and `drupal/core` itself accepts it (`^2.12.0`), no floor can resolve. Composer reads
+an inline alias from the **root** `composer.json` only, so this is the one advisory fix that touches a
+file the site owns:
+
+1. In the upstream's root `composer.json`: `"vendor/package": "<fixed> as <a version core pins>"`, then
+   re-resolve the lock and run the tests. Add no `conflict` for that package: composer checks a conflict
+   against the alias too, and nothing would resolve. The release audit is what keeps the old version out.
+2. In each site, on top of the upstream sync: the same line, and
+   `composer update <package> --no-install --no-scripts`.
+3. When core-recommended allows the fixed version, remove the line everywhere in the sync that raises
+   core. A forgotten alias stops that sync with a resolution error naming the package.
+
+An audit exception (`config.audit.ignore`) is not this: it ships the vulnerable version.
+
+In force today: `masterminds/html5` `2.14.0 as 2.12.0` (2026-12-28, core-recommended 11.4.15).
+
 ## Adopting a site that was copied, not forked
 
 A site minted by copying shares no history with the upstream and has drifted

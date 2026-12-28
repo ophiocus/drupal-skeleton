@@ -5,6 +5,20 @@ loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Skeletons don't really do semantic versioning — date stamps tell
 you whether the foundation you cloned is recent enough.
 
+## 2026-12-28 — maper 1.0.0-alpha4; email-validator and html5 advisories
+
+- `upstream-configuration`: `drupal/maper` 1.0.0-alpha3 → **1.0.0-alpha4**. New code only: no
+  configuration, no database change, no update hook; a deploy's cache rebuild is all it needs. Two
+  things a visitor or a crawler can notice: a placed map with no point to show draws its frame under
+  clouds (alpha3 drew nothing), and every `/maper/frame/…` answer carries `X-Robots-Tag: noindex`.
+- Security: `egulias/email-validator` floor `<4.0.7` (GHSA-gqww-hx7q-rvqm and GHSA-8fc8-4g95-gg3h, high:
+  SMTP command injection through an unfolded CRLF; quadratic CPU on long Unicode labels).
+- Security: `masterminds/html5` 2.12.0 → 2.14.0 (GHSA-qx53-78cf-2vg2, GHSA-f6fp-hx42-x958,
+  GHSA-5pf2-7x9w-gq6g, medium; GHSA-9w6p-xgqj-g3jr, low). `drupal/core-recommended` 11.4.15 still pins
+  `~2.12.0`, so the fix comes in through a root alias, `"masterminds/html5": "2.14.0 as 2.12.0"`, here
+  and in each site's root `composer.json`. **Remove the alias when core-recommended allows 2.14**:
+  `docs/UPSTREAM.md`, "When core's own pin blocks the fix".
+
 ## 2026-12-21 — robots.txt is cached for an hour, not a year
 
 - Security: `twig/twig` floor `<3.32.1` in `upstream-configuration` (CVE-2026-156287, high: sandbox bypass when
