@@ -48,15 +48,21 @@ final class AliasHandler implements SeedHandlerInterface {
     foreach ($rows as $row) {
       $hit = $storage->loadByProperties(['path' => $row['path']]);
       $alias = $hit ? reset($hit) : NULL;
-      if (!$alias instanceof ContentEntityInterface) {
-        $context->save($storage->create([
+      $alias = $context->find('path_alias', $row['path'], $alias instanceof ContentEntityInterface ? $alias : NULL);
+      if ($alias === FALSE) {
+        continue;
+      }
+      if (!$alias) {
+        $context->save($alias = $storage->create([
           'path' => $row['path'],
           'alias' => $row['alias'],
           'langcode' => $row['langcode'] ?? 'und',
         ]));
+        assert($alias instanceof ContentEntityInterface);
+        $context->created($row['path'], $alias, ['alias' => (string) $row['alias']]);
         $context->count('aliases');
       }
-      elseif ((string) $alias->get('alias')->value !== $row['alias']) {
+      elseif ($context->changes($alias, 'alias', (string) $alias->get('alias')->value, (string) $row['alias'])) {
         $alias->set('alias', $row['alias']);
         $context->save($alias);
         $context->count('updated');

@@ -61,6 +61,46 @@ format: `category_field` (`field_categoria`), `category_vocabulary`
 (`categoria`), `image_field` (`field_image`), `image_directory`
 (`public://productos/seed`), `body_format` (`basic_html`).
 
+## Keeping what people change on the site
+
+By default the seed owns every field its rows name: a value changed in the admin
+goes back to the seed's on the next deploy. That is right for content nobody
+edits, and wrong for a shop whose owner works in the admin. For those, in each
+seed file:
+
+```yaml
+site_seed:
+  keep_edits: true
+```
+
+`SeedLedger` then remembers, per entity and field, the value the seed last
+wanted (key-value collection `site_seed.ledger`, in the site's database, so a
+backup carries it):
+
+| On the site | In the seed | What a deploy does |
+|---|---|---|
+| as the seed left it | changed | writes the seed's new value |
+| changed by somebody | unchanged | keeps the site's value |
+| changed by somebody | changed too | keeps the site's value and logs a warning that names the entity and the field |
+| deleted | still there | does not make it again |
+| renamed (term, store) | still under the old name | finds it by its uuid; no second one is made |
+| a variation added, removed or moved | - | the product's list stays as it is; only new seed variations are added at its end |
+
+- **The first run keeps every difference it finds**, since it cannot tell an edit
+  from an old seed value. So turn the option on in a release that changes no
+  seed data: a new value shipped in that same release would be taken for an edit
+  and kept out.
+- To take the seed's value for a field somebody changed, enter it in the admin.
+  From then on the field follows the seed again.
+- `property:seed` counts `kept` (fields left as the site has them) and
+  `deleted_on_site`. `--check` leaves the ledger as it is.
+- A handler of your own must ask before it writes: `$context->find()` for the
+  entity (FALSE means the site deleted it: skip the row), `$context->created()`
+  after making one (with the values it was made with), and `$context->changes($entity, $field, $have, $want)`
+  instead of comparing by itself. Without `keep_edits` they behave as a plain
+  comparison. The handlers of `stores`, `taxonomy`, `products`, `menu` and
+  `aliases` do this; a handler that does not keeps overwriting.
+
 ## Rules it keeps
 
 No update, post-update or deploy hooks (D25): the seed step runs on every
