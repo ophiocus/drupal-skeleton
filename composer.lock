@@ -2278,17 +2278,17 @@
         },
         {
             "name": "drupal/maper",
-            "version": "1.0.0-alpha4",
+            "version": "1.0.0-beta1",
             "source": {
                 "type": "git",
                 "url": "https://git.drupalcode.org/project/maper.git",
-                "reference": "1.0.0-alpha4"
+                "reference": "1.0.0-beta1"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://ftp.drupal.org/files/projects/maper-1.0.0-alpha4.zip",
-                "reference": "1.0.0-alpha4",
-                "shasum": "79f91290dad98a585388a512afe9c6e40546861f"
+                "url": "https://ftp.drupal.org/files/projects/maper-1.0.0-beta1.zip",
+                "reference": "1.0.0-beta1",
+                "shasum": "6583c0146b192cfc3a1c2837611b01d3a09d4382"
             },
             "require": {
                 "drupal/core": "^11.2",
@@ -2301,8 +2301,8 @@
             "type": "drupal-module",
             "extra": {
                 "drupal": {
-                    "version": "1.0.0-alpha4",
-                    "datestamp": "1798470250",
+                    "version": "1.0.0-beta1",
+                    "datestamp": "1798502878",
                     "security-coverage": {
                         "status": "not-covered",
                         "message": "Project has not opted into security advisory coverage!"
@@ -4769,7 +4769,7 @@
             "dist": {
                 "type": "path",
                 "url": "upstream-configuration",
-                "reference": "4e7b6e10f02d886c5d6e7f44738a5d382808214b"
+                "reference": "68bf0bf567eebeab9789343a07db2cbfe2cd00e3"
             },
             "require": {
                 "composer/installers": "^2.0",
@@ -4782,7 +4782,7 @@
                 "drupal/encrypt": "^3.2",
                 "drupal/google_tag": "^2.0",
                 "drupal/key": "^1.22",
-                "drupal/maper": "1.0.0-alpha4",
+                "drupal/maper": "1.0.0-beta1",
                 "drupal/metatag": "^2.2",
                 "drupal/pathauto": "^1.15",
                 "drupal/real_aes": "^2.6",
