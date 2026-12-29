@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\site_seed\Kernel;
 
+use Drupal\Component\Serialization\Yaml;
+use Drupal\Core\Entity\ContentEntityInterface;
 use Drupal\KernelTests\KernelTestBase;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
@@ -221,6 +223,123 @@ final class SeedRunnerCommerceTest extends KernelTestBase {
     $this->assertCount(0, $this->all('commerce_product'));
     $this->assertCount(0, $this->all('commerce_store'));
     $this->assertSame(self::CONFIGURED_STORE, $this->config('commerce_store.settings')->get('default_store'));
+  }
+
+  /**
+   * Runs the catalogue fixture with `keep_edits`, changed by a callback.
+   *
+   * @return array<string, int>
+   *   The tally.
+   */
+  private function seedKeeping(?callable $change = NULL): array {
+    $doc = Yaml::decode((string) file_get_contents(dirname(__DIR__, 2) . '/fixtures/seeds/catalogue.yml'));
+    $doc['site_seed']['keep_edits'] = TRUE;
+    if ($change) {
+      $doc = $change($doc);
+    }
+    $file = $this->siteDirectory . '/keeping.yml';
+    file_put_contents($file, Yaml::encode($doc));
+    return $this->container->get('site_seed.runner')->run($file)['tally'];
+  }
+
+  /**
+   * One variation by its SKU.
+   */
+  private function variation(string $sku): ?ContentEntityInterface {
+    foreach ($this->all('commerce_product_variation') as $variation) {
+      if ($variation->get('sku')->value === $sku) {
+        return $variation;
+      }
+    }
+    return NULL;
+  }
+
+  /**
+   * A shop owner's work in the admin survives every deploy.
+   */
+  public function testKeepsTheOwnersEdits(): void {
+    // Seeded for months without the option, then edited, then turned on.
+    $this->seed();
+    $arroz = $this->variation('ARROZ-500')?->get('product_id')->entity;
+    assert($arroz instanceof ContentEntityInterface);
+    $this->variation('ARROZ-500')?->set('price', ['number' => '13500', 'currency_code' => 'COP'])->save();
+    $arroz->set('title', 'Arroz integral de la casa')->set('status', FALSE)->save();
+    $stores = $this->all('commerce_store');
+    reset($stores)->set('mail', 'ventas@example.com')->set('field_location', ['lat' => 1.0, 'lon' => 2.0])->save();
+
+    for ($run = 1; $run <= 2; $run++) {
+      $tally = $this->seedKeeping();
+      foreach (['stores', 'terms', 'products', 'variations', 'updated', 'deleted_on_site'] as $kind) {
+        $this->assertSame(0, $tally[$kind], "run $run: $kind");
+      }
+      $this->assertSame(13500.0, (float) $this->variation('ARROZ-500')?->get('price')->number);
+      $product = $this->all('commerce_product')[$arroz->id()];
+      $this->assertSame('Arroz integral de la casa', $product->label());
+      $this->assertFalse((bool) $product->get('status')->value);
+      $stores = $this->all('commerce_store');
+      $this->assertSame('ventas@example.com', reset($stores)->get('mail')->value);
+      $this->assertEqualsWithDelta(1.0, (float) reset($stores)->get('field_location')->lat, 0.0000001);
+    }
+
+    // A new price list reaches what the owner did not touch, and only that.
+    $this->seedKeeping(static function (array $doc): array {
+      $doc['products'][0]['variations'][0]['price'] = 14000;
+      $doc['products'][0]['variations'][1]['price'] = 23000;
+      return $doc;
+    });
+    $this->assertSame(13500.0, (float) $this->variation('ARROZ-500')?->get('price')->number);
+    $this->assertSame(23000.0, (float) $this->variation('ARROZ-1000')?->get('price')->number);
+  }
+
+  /**
+   * Products and sizes deleted, added or renamed by the owner stay so.
+   */
+  public function testKeepsTheOwnersCatalogue(): void {
+    $this->seedKeeping();
+    $etm = $this->container->get('entity_type.manager');
+    $arroz = $this->variation('ARROZ-500')?->get('product_id')->entity;
+    assert($arroz instanceof ContentEntityInterface);
+    $this->variation('ARROZ-1000')?->delete();
+    $this->variation('CAFE-250')?->get('product_id')->entity?->delete();
+    $extra = $etm->getStorage('commerce_product_variation')->create([
+      'type' => 'default',
+      'sku' => 'ARROZ-2000',
+      'price' => ['number' => '40000', 'currency_code' => 'COP'],
+    ]);
+    $extra->save();
+    $arroz = $this->all('commerce_product')[$arroz->id()];
+    $arroz->get('variations')->appendItem($extra);
+    $arroz->save();
+    $have = array_column($this->all('commerce_product')[$arroz->id()]->get('variations')->getValue(), 'target_id');
+    $this->assertCount(2, $have);
+
+    for ($run = 1; $run <= 2; $run++) {
+      $tally = $this->seedKeeping();
+      $this->assertSame(0, $tally['products'] + $tally['variations'] + $tally['updated'], "run $run");
+      $this->assertSame(2, $tally['deleted_on_site'], "run $run");
+      $this->assertCount(1, $this->all('commerce_product'));
+      $this->assertSame($have, array_column($this->all('commerce_product')[$arroz->id()]->get('variations')->getValue(), 'target_id'));
+    }
+
+    // A size new to the seed joins the owner's.
+    $this->seedKeeping(static function (array $doc): array {
+      $doc['products'][0]['variations'][] = ['sku' => 'ARROZ-5000', 'price' => 90000, 'currency' => 'COP'];
+      return $doc;
+    });
+    $now = array_column($this->all('commerce_product')[$arroz->id()]->get('variations')->getValue(), 'target_id');
+    $this->assertSame([...$have, $this->variation('ARROZ-5000')?->id()], $now);
+  }
+
+  /**
+   * A size deleted before the ledger's first run is not brought back by it.
+   */
+  public function testFirstRunLeavesMissingSizesOut(): void {
+    $this->seed();
+    $this->variation('ARROZ-1000')?->delete();
+    $tally = $this->seedKeeping();
+    $this->assertSame(0, $tally['variations']);
+    $this->assertNull($this->variation('ARROZ-1000'));
+    $this->assertSame(0, $this->seedKeeping()['variations']);
   }
 
 }

@@ -56,7 +56,12 @@ final class MenuHandler implements SeedHandlerInterface {
       $weight = (int) ($row['weight'] ?? 0);
       $expanded = (bool) ($row['expanded'] ?? FALSE);
       $parent = isset($row['parent']) ? $this->parent($seeded, $row) : '';
-      $link = $this->find($storage, $row['menu'], $row['uri']);
+      $key = $row['menu'] . ':' . $row['uri'];
+      $link = $context->find('menu_link_content', $key, $this->find($storage, $row['menu'], $row['uri']));
+      if ($link === FALSE) {
+        $seeded[$row['menu']][$row['uri']] = FALSE;
+        continue;
+      }
       if (!$link) {
         $context->save($link = $storage->create([
           'title' => $row['title'],
@@ -66,18 +71,31 @@ final class MenuHandler implements SeedHandlerInterface {
           'expanded' => $expanded,
           'parent' => $parent,
         ]));
+        $context->created($key, $link, [
+          'title' => (string) $row['title'],
+          'weight' => $weight,
+          'expanded' => $expanded,
+          'parent' => $parent,
+        ]);
         $context->count('menu_links');
       }
-      elseif ((string) $link->label() !== $row['title']
-        || (int) $link->get('weight')->value !== $weight
-        || (bool) $link->get('expanded')->value !== $expanded
-        || (string) $link->get('parent')->value !== $parent) {
-        $link->set('title', $row['title'])
-          ->set('weight', $weight)
-          ->set('expanded', $expanded)
-          ->set('parent', $parent);
-        $context->save($link);
-        $context->count('updated');
+      else {
+        $dirty = FALSE;
+        foreach ([
+          'title' => [(string) $link->label(), (string) $row['title']],
+          'weight' => [(int) $link->get('weight')->value, $weight],
+          'expanded' => [(bool) $link->get('expanded')->value, $expanded],
+          'parent' => [(string) $link->get('parent')->value, $parent],
+        ] as $field => [$have, $want]) {
+          if ($context->changes($link, $field, $have, $want)) {
+            $link->set($field, $want);
+            $dirty = TRUE;
+          }
+        }
+        if ($dirty) {
+          $context->save($link);
+          $context->count('updated');
+        }
       }
       $seeded[$row['menu']][$row['uri']] = $link;
     }
@@ -95,8 +113,9 @@ final class MenuHandler implements SeedHandlerInterface {
   /**
    * A row's parent as a menu plugin id, from the rows seeded before it.
    *
-   * @param array<string, array<string, \Drupal\Core\Entity\ContentEntityInterface>> $seeded
-   *   This run's links by menu and URI.
+   * @param array<string, array<string, \Drupal\Core\Entity\ContentEntityInterface|false>> $seeded
+   *   This run's links by menu and URI; FALSE for one the site deleted, whose
+   *   children go to the top of the menu.
    * @param array<string, mixed> $row
    *   The seed row.
    *
@@ -107,6 +126,9 @@ final class MenuHandler implements SeedHandlerInterface {
     $link = $seeded[$row['menu']][(string) $row['parent']] ?? NULL;
     if ($link) {
       return 'menu_link_content:' . $link->uuid();
+    }
+    if ($link === FALSE) {
+      return '';
     }
     throw new SeedException(sprintf('menu: link "%s" names parent "%s", which no earlier row in menu "%s" seeds.', $row['uri'], $row['parent'], $row['menu']));
   }

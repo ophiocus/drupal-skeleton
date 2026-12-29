@@ -68,7 +68,10 @@ final class StoreHandler implements SeedHandlerInterface {
     }
 
     foreach ($rows as $row) {
-      $store = SeedContext::match($by_name, $row);
+      $store = $context->find('commerce_store', [$row['name'], ...($row['formerly'] ?? [])], SeedContext::match($by_name, $row));
+      if ($store === FALSE) {
+        continue;
+      }
       if (!$store) {
         $values = [
           'type' => $row['type'] ?? 'online',
@@ -87,20 +90,27 @@ final class StoreHandler implements SeedHandlerInterface {
         }
         $store = $storage->create($values);
         assert($store instanceof ContentEntityInterface);
-        self::locate($store, $row);
+        self::locate($store, $row, $context);
         $context->save($store);
+        $context->created($row['name'], $store, array_filter([
+          'name' => (string) $row['name'],
+          'mail' => isset($row['mail']) ? (string) $row['mail'] : NULL,
+          'address' => isset($row['address']) ? array_map('strval', $row['address']) : NULL,
+        ], static fn (mixed $value): bool => $value !== NULL));
+        self::locate($store, $row, $context);
         $by_name[$row['name']] = $store;
         $context->count('stores');
       }
       else {
         $dirty = FALSE;
-        if ((string) $store->label() !== $row['name']) {
+        if ($context->changes($store, 'name', (string) $store->label(), (string) $row['name'])) {
           unset($by_name[(string) $store->label()]);
           $store->set('name', $row['name']);
-          $by_name[$row['name']] = $store;
           $dirty = TRUE;
         }
-        if (isset($row['mail']) && (string) $store->get('mail')->value !== $row['mail']) {
+        // Products name their store as the seed does, whatever its name now.
+        $by_name[$row['name']] = $store;
+        if (isset($row['mail']) && $context->changes($store, 'mail', (string) $store->get('mail')->value, (string) $row['mail'])) {
           $store->set('mail', $row['mail']);
           $dirty = TRUE;
         }
@@ -108,13 +118,14 @@ final class StoreHandler implements SeedHandlerInterface {
         // leaves out (a postal code, say) is not erased by a re-seed.
         if (isset($row['address'])) {
           $have = $store->get('address')->first()?->toArray() ?? [];
-          $want = array_merge($have, $row['address']);
-          if (array_diff_assoc(array_map('strval', $want), array_map('strval', $have))) {
-            $store->set('address', $want);
+          $want = array_map('strval', $row['address']);
+          $current = array_map(static fn (string $key): string => (string) ($have[$key] ?? ''), array_combine(array_keys($want), array_keys($want)));
+          if ($context->changes($store, 'address', $current, $want)) {
+            $store->set('address', array_merge($have, $row['address']));
             $dirty = TRUE;
           }
         }
-        if (self::locate($store, $row)) {
+        if (self::locate($store, $row, $context)) {
           $dirty = TRUE;
         }
         if ($dirty) {
@@ -142,7 +153,7 @@ final class StoreHandler implements SeedHandlerInterface {
    * @throws \Drupal\site_seed\SeedException
    *   When the store has no such field.
    */
-  private static function locate(ContentEntityInterface $store, array $row): bool {
+  private static function locate(ContentEntityInterface $store, array $row, SeedContext $context): bool {
     if (!isset($row['location'])) {
       return FALSE;
     }
@@ -152,13 +163,21 @@ final class StoreHandler implements SeedHandlerInterface {
     }
     $want = ['lat' => (float) $row['location']['lat'], 'lon' => (float) $row['location']['lon']];
     $item = $store->get($field)->first();
-    if ($item && !$item->isEmpty()
-      && round((float) $item->get('lat')->getValue(), 7) === round($want['lat'], 7)
-      && round((float) $item->get('lon')->getValue(), 7) === round($want['lon'], 7)) {
+    $have = $item && !$item->isEmpty()
+      ? self::point((float) $item->get('lat')->getValue(), (float) $item->get('lon')->getValue())
+      : NULL;
+    if (!$context->changes($store, $field, $have, self::point($want['lat'], $want['lon']))) {
       return FALSE;
     }
     $store->set($field, $want);
     return TRUE;
+  }
+
+  /**
+   * A point as compared: seven decimals, the column's precision.
+   */
+  private static function point(float $lat, float $lon): string {
+    return sprintf('%.7F,%.7F', $lat, $lon);
   }
 
 }

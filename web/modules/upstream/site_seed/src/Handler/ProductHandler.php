@@ -78,17 +78,27 @@ final class ProductHandler implements SeedHandlerInterface {
           $product ??= $owner instanceof ContentEntityInterface ? $owner : NULL;
         }
       }
+      $key = (string) ($row['variations'][0]['sku'] ?? $row['title']);
+      $product = $context->find('commerce_product', $key, $product);
+      if ($product === FALSE) {
+        continue;
+      }
       if (!$product) {
         $product = $product_storage->create(['type' => $type, 'title' => $row['title']]);
         assert($product instanceof ContentEntityInterface);
         $context->save($product);
+        $context->created($key, $product);
         $context->count('products');
       }
 
       // Variations.
       $variation_ids = [];
+      $new_ids = [];
       foreach ($row['variations'] ?? [] as $vrow) {
-        $variation = $variations[$vrow['sku']] ?? NULL;
+        $variation = $context->find('commerce_product_variation', (string) $vrow['sku'], $variations[$vrow['sku']] ?? NULL, $product);
+        if ($variation === FALSE) {
+          continue;
+        }
         if (!$variation) {
           $variation = $variation_storage->create([
             'type' => $vrow['type'] ?? $type,
@@ -96,18 +106,18 @@ final class ProductHandler implements SeedHandlerInterface {
             'product_id' => $product->id(),
           ]);
           assert($variation instanceof ContentEntityInterface);
+          $context->created((string) $vrow['sku'], $variation);
           $context->count('variations');
         }
-        $dirty = $variation->isNew();
+        $dirty = $is_new = $variation->isNew();
         $currency = (string) ($vrow['currency'] ?? 'COP');
         $have = $variation->get('price')->first()?->getValue() ?? [];
-        if (($have['currency_code'] ?? NULL) !== $currency
-          || !self::sameNumber((string) ($have['number'] ?? ''), (string) $vrow['price'])) {
+        if ($context->changes($variation, 'price', $have ? self::price((string) $have['number'], (string) $have['currency_code']) : NULL, self::price((string) $vrow['price'], $currency))) {
           $variation->set('price', ['number' => (string) $vrow['price'], 'currency_code' => $currency]);
           $dirty = TRUE;
         }
         $status = (bool) ($vrow['status'] ?? TRUE);
-        if ((bool) $variation->get('status')->value !== $status) {
+        if ($context->changes($variation, 'status', (bool) $variation->get('status')->value, $status)) {
           $variation->set('status', $status);
           $dirty = TRUE;
         }
@@ -119,7 +129,7 @@ final class ProductHandler implements SeedHandlerInterface {
         // product's, is the title.
         $have_title = (string) $variation->get('title')->value;
         $want_title = (string) ($vrow['title'] ?? $row['title']);
-        if (trim($have_title) === '' || (!$this->generatesTitle((string) $variation->bundle()) && $have_title !== $want_title)) {
+        if (trim($have_title) === '' || (!$this->generatesTitle((string) $variation->bundle()) && $context->changes($variation, 'title', $have_title, $want_title))) {
           $variation->set('title', $want_title);
           $dirty = TRUE;
         }
@@ -131,21 +141,24 @@ final class ProductHandler implements SeedHandlerInterface {
           $context->count('unchanged');
         }
         $variation_ids[] = (int) $variation->id();
+        if ($is_new) {
+          $new_ids[] = (int) $variation->id();
+        }
       }
 
       // The product.
       $dirty = FALSE;
-      if ((string) $product->label() !== $row['title']) {
+      if ($context->changes($product, 'title', (string) $product->label(), (string) $row['title'])) {
         $product->set('title', $row['title']);
         $dirty = TRUE;
       }
       $status = (bool) ($row['status'] ?? TRUE);
-      if ((bool) $product->get('status')->value !== $status) {
+      if ($context->changes($product, 'status', (bool) $product->get('status')->value, $status)) {
         $product->set('status', $status);
         $dirty = TRUE;
       }
       if (isset($row['body']) && $product->hasField('body')
-        && (string) $product->get('body')->value !== (string) $row['body']) {
+        && $context->changes($product, 'body', (string) $product->get('body')->value, (string) $row['body'])) {
         $product->set('body', [
           'value' => $row['body'],
           'format' => (string) $context->option('body_format', 'basic_html'),
@@ -162,14 +175,14 @@ final class ProductHandler implements SeedHandlerInterface {
         $have = array_map(static fn ($item): int => (int) $item['target_id'], $product->get('stores')->getValue());
         sort($want);
         sort($have);
-        if ($want !== $have) {
+        if ($context->changes($product, 'stores', $have, $want)) {
           $product->set('stores', $want);
           $dirty = TRUE;
         }
       }
       if (!empty($row['category']) && $product->hasField($category_field)) {
         $term = $context->terms[$category_vocabulary][$row['category']] ?? $this->term($category_vocabulary, $row['category']);
-        if ($term && (int) ($product->get($category_field)->target_id ?? 0) !== (int) $term->id()) {
+        if ($term && $context->changes($product, $category_field, (int) ($product->get($category_field)->target_id ?? 0), (int) $term->id())) {
           $product->set($category_field, (int) $term->id());
           $dirty = TRUE;
         }
@@ -180,7 +193,8 @@ final class ProductHandler implements SeedHandlerInterface {
         $want_alt = (string) ($row['image']['alt'] ?? $row['title']);
         $item = $product->get($image_field)->first();
         $have_file = $item?->get('entity')->getValue()?->getFilename();
-        if ($have_file !== $row['image']['file'] || (string) $item?->get('alt')->getValue() !== $want_alt) {
+        $have_image = $have_file === NULL ? NULL : [(string) $have_file, (string) $item?->get('alt')->getValue()];
+        if ($context->changes($product, $image_field, $have_image, [(string) $row['image']['file'], $want_alt])) {
           $file = $this->file($context, $context->dir . '/images/' . $row['image']['file']);
           $product->set($image_field, ['target_id' => $file->id(), 'alt' => $want_alt]);
           $context->count('images');
@@ -188,6 +202,11 @@ final class ProductHandler implements SeedHandlerInterface {
         }
       }
       $have_variations = array_map(static fn ($item): int => (int) $item['target_id'], $product->get('variations')->getValue());
+      if ($context->ledger) {
+        // Variations added, removed or put in another order on the site stay
+        // so: only the ones this run created join the list.
+        $variation_ids = [...$have_variations, ...array_values(array_diff($new_ids, $have_variations))];
+      }
       if ($have_variations !== $variation_ids) {
         $product->set('variations', $variation_ids);
         $dirty = TRUE;
@@ -208,13 +227,10 @@ final class ProductHandler implements SeedHandlerInterface {
   }
 
   /**
-   * Whether two decimal amounts are the same number ("25000" == "25000.00").
+   * A price as compared: six decimals, the column's precision, and currency.
    */
-  private static function sameNumber(string $a, string $b): bool {
-    if ($a === '' || $b === '') {
-      return $a === $b;
-    }
-    return round((float) $a, 6) === round((float) $b, 6);
+  private static function price(string $number, string $currency): string {
+    return ($number === '' ? '' : sprintf('%.6F', (float) $number)) . ' ' . $currency;
   }
 
   /**

@@ -55,21 +55,37 @@ final class TaxonomyHandler implements SeedHandlerInterface {
       }
       foreach ((array) $terms as $row) {
         $weight = (int) ($row['weight'] ?? 0);
-        $term = SeedContext::match($by_name, $row);
+        $names = [$row['name'], ...($row['formerly'] ?? [])];
+        $keys = array_map(static fn (string $name): string => $vid . ':' . $name, $names);
+        $term = $context->find('taxonomy_term', $keys, SeedContext::match($by_name, $row));
+        if ($term === FALSE) {
+          continue;
+        }
         if (!$term) {
           $term = $storage->create(['vid' => $vid, 'name' => $row['name'], 'weight' => $weight]);
           assert($term instanceof ContentEntityInterface);
           $context->save($term);
+          $context->created($keys[0], $term, ['name' => (string) $row['name'], 'weight' => $weight]);
           $by_name[$row['name']] = $term;
           $context->count('terms');
+          continue;
         }
-        elseif ((string) $term->label() !== $row['name'] || (int) $term->get('weight')->value !== $weight) {
+        $dirty = FALSE;
+        if ($context->changes($term, 'name', (string) $term->label(), (string) $row['name'])) {
           unset($by_name[(string) $term->label()]);
-          $term->set('name', $row['name'])->set('weight', $weight);
+          $term->set('name', $row['name']);
+          $dirty = TRUE;
+        }
+        if ($context->changes($term, 'weight', (int) $term->get('weight')->value, $weight)) {
+          $term->set('weight', $weight);
+          $dirty = TRUE;
+        }
+        if ($dirty) {
           $context->save($term);
-          $by_name[$row['name']] = $term;
           $context->count('updated');
         }
+        // Products name their category as the seed does, whatever its name now.
+        $by_name[$row['name']] = $term;
       }
       $context->terms[(string) $vid] = $by_name;
     }

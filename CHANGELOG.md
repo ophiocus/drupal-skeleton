@@ -5,6 +5,14 @@ loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Skeletons don't really do semantic versioning — date stamps tell
 you whether the foundation you cloned is recent enough.
 
+## 2026-12-29 — a deploy can keep what people change in the admin
+
+- `site_seed`: new option `site_seed: { keep_edits: true }` in a seed file. The seed remembers what it last wrote
+  and never overwrites a value changed on the site, brings back something deleted there, or doubles something
+  renamed there. Off by default: a site without it behaves as before. Rules, and what a site's own handler must
+  do, in `web/modules/upstream/site_seed/README.md`, "Keeping what people change on the site".
+- **Turn it on in a release that changes no seed data**: its first run keeps every difference it finds.
+
 ## 2026-12-28 — maper 1.0.0-beta1
 
 - `upstream-configuration`: `drupal/maper` 1.0.0-alpha4 → **1.0.0-beta1**, from alpha3 or alpha4, no reinstall.

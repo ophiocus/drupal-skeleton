@@ -8,6 +8,8 @@ use Drupal\Component\Serialization\Yaml;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Extension\ModuleHandlerInterface;
+use Drupal\Core\KeyValueStore\KeyValueFactoryInterface;
+use Drupal\Core\Logger\LoggerChannelFactoryInterface;
 use Drupal\site_seed\Handler\SeedHandlerInterface;
 
 /**
@@ -32,6 +34,10 @@ final class SeedRunner {
    *   The installed modules, whose data/seeds/ hold the site's seed files.
    * @param string $appRoot
    *   The Drupal root, which module paths are relative to.
+   * @param \Drupal\Core\KeyValueStore\KeyValueFactoryInterface $keyValue
+   *   Where the ledger of a file that keeps the site's edits lives.
+   * @param \Drupal\Core\Logger\LoggerChannelFactoryInterface $loggerFactory
+   *   The log, for the ledger.
    */
   public function __construct(
     private readonly iterable $handlers,
@@ -39,6 +45,8 @@ final class SeedRunner {
     private readonly ConfigFactoryInterface $configFactory,
     private readonly ModuleHandlerInterface $moduleHandler,
     private readonly string $appRoot,
+    private readonly KeyValueFactoryInterface $keyValue,
+    private readonly LoggerChannelFactoryInterface $loggerFactory,
   ) {}
 
   /**
@@ -120,7 +128,11 @@ final class SeedRunner {
       throw new SeedException("seed file missing at $file");
     }
     $doc = Yaml::decode((string) file_get_contents($file)) ?: [];
-    $context = new SeedContext(dirname($file), (array) ($doc['site_seed'] ?? []), $check);
+    $options = (array) ($doc['site_seed'] ?? []);
+    $ledger = !empty($options['keep_edits'])
+      ? new SeedLedger($this->keyValue, $this->entityTypeManager, $this->loggerFactory->get('site_seed'), basename($file))
+      : NULL;
+    $context = new SeedContext(dirname($file), $options, $check, $ledger);
     unset($doc['site_seed']);
 
     $handlers = [];
@@ -132,6 +144,7 @@ final class SeedRunner {
     usort($handlers, static fn (SeedHandlerInterface $a, SeedHandlerInterface $b): int => $a->weight() <=> $b->weight());
 
     $taken = [];
+    $completed = FALSE;
     try {
       foreach ($handlers as $handler) {
         $section = $handler->section();
@@ -141,11 +154,19 @@ final class SeedRunner {
         $handler->converge((array) $doc[$section], $context);
         $taken[] = $section;
       }
+      $completed = TRUE;
     }
     finally {
       if ($check) {
         $this->forget();
       }
+      else {
+        $ledger?->commit($completed);
+      }
+    }
+    if ($ledger) {
+      $context->count('kept', $ledger->kept);
+      $context->count('deleted_on_site', $ledger->deleted);
     }
 
     return [

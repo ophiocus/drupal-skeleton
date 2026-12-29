@@ -51,12 +51,69 @@ final class SeedContext {
    * @param bool $check
    *   Count what would change and write nothing: every handler writes through
    *   save() and writes(), which do nothing in a check.
+   * @param \Drupal\site_seed\SeedLedger|null $ledger
+   *   What the seed last wanted, when the file keeps the site's edits.
    */
   public function __construct(
     public readonly string $dir,
     public readonly array $options = [],
     public readonly bool $check = FALSE,
+    public readonly ?SeedLedger $ledger = NULL,
   ) {}
+
+  /**
+   * Whether the seed must write a field.
+   *
+   * Without a ledger: whenever the site's value is not the seed's. With one
+   * (`keep_edits`), not when somebody changed that value on the site.
+   *
+   * @param \Drupal\Core\Entity\ContentEntityInterface $entity
+   *   The entity.
+   * @param string $field
+   *   The field's name.
+   * @param mixed $have
+   *   The site's value, as scalars or an array of them; NULL when empty.
+   * @param mixed $want
+   *   The seed's value, in the same form and types.
+   */
+  public function changes(ContentEntityInterface $entity, string $field, mixed $have, mixed $want): bool {
+    return $this->ledger ? $this->ledger->allows($entity, $field, $have, $want) : $have !== $want;
+  }
+
+  /**
+   * The entity a row stands for: the one found, or the one the ledger knows.
+   *
+   * @param string $type
+   *   The entity type.
+   * @param string|string[] $keys
+   *   The row's key in the seed, then any it used to have.
+   * @param \Drupal\Core\Entity\ContentEntityInterface|null $found
+   *   The entity that carries the key on the site, if any.
+   * @param \Drupal\Core\Entity\ContentEntityInterface|null $parent
+   *   What the entity is a part of, if anything.
+   *
+   * @return \Drupal\Core\Entity\ContentEntityInterface|false|null
+   *   The entity; FALSE when the site deleted it, and the row is skipped; NULL
+   *   when the handler is to create it.
+   */
+  public function find(string $type, string|array $keys, ?ContentEntityInterface $found, ?ContentEntityInterface $parent = NULL): ContentEntityInterface|false|null {
+    return $this->ledger ? $this->ledger->find($type, (array) $keys, $found, $parent) : $found;
+  }
+
+  /**
+   * Takes note of an entity a handler created for a row.
+   *
+   * @param string $key
+   *   The row's key in the seed, as given to find().
+   * @param \Drupal\Core\Entity\ContentEntityInterface $entity
+   *   The entity.
+   * @param array<string, mixed> $values
+   *   Field => the seed's value, in the form given to changes(), for every
+   *   field the handler does not pass through changes() in this same run.
+   */
+  public function created(string $key, ContentEntityInterface $entity, array $values = []): void {
+    $this->ledger?->created($key, $entity, $values);
+  }
 
   /**
    * Saves an entity, unless this run is a check.
