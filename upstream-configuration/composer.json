@@ -16,7 +16,7 @@
         "drupal/encrypt": "^3.2",
         "drupal/google_tag": "^2.0",
         "drupal/key": "^1.22",
-        "drupal/maper": "1.0.0-alpha4",
+        "drupal/maper": "1.0.0-beta1",
         "drupal/metatag": "^2.2",
         "drupal/pathauto": "^1.15",
         "drupal/real_aes": "^2.6",

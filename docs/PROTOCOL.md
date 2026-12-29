@@ -445,11 +445,11 @@ never adopted the upstream. That is a failure by omission which D17 and D22
 exist to make impossible. The two lessons of the swap itself are
 BATTLE_SCARS §41 and §42.
 
-**Pinning.** maper is in alpha, and alphas carry no upgrade path (reinstall
-between them), so the baseline pins an exact version, never a range. Moving
-the pin is a deliberate upstream change, with the reinstall in its notes. From
-alpha4 on, the release notes say when none is needed (alpha3 → alpha4: new code
-only).
+**Pinning.** The baseline pins an exact version of maper, never a range, and
+moving the pin is a deliberate upstream change. Since beta1 its releases carry
+their own updates (alpha3 or alpha4 → beta1 needs no reinstall): `drush deploy`
+runs them, and a site whose `config/sync` holds a display or view they change
+exports it again in the same pull request.
 
 ### D24 — A visits report in the admin: ga4_report, the first upstream module
 

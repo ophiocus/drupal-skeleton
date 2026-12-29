@@ -5,6 +5,18 @@ loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Skeletons don't really do semantic versioning — date stamps tell
 you whether the foundation you cloned is recent enough.
 
+## 2026-12-28 — maper 1.0.0-beta1
+
+- `upstream-configuration`: `drupal/maper` 1.0.0-alpha4 → **1.0.0-beta1**, from alpha3 or alpha4, no reinstall.
+  Two post-updates move the location card's settings into a `card` group: `card_slots`, `media_field`,
+  `meta_field`, `status_field`, `status_tone_field`, `detail_field`, `body_field` and every `action_N_*`, in
+  `maper_locator` formatters and `maper_map` Views styles. `drush deploy` runs them.
+- **A site that keeps such a display in `config/sync` changes those files in the same pull request** (run
+  `drush updb` and `drush cex` on a copy filled from production, commit only those files). maper regroups the old
+  shape on import, so maps keep working either way, but the old files show as Different in `config:status`.
+- An edge that stores maper's answers must drop `/maper/frame/<token>` **and** `/maper/frame/<token>/drawing`:
+  they are held 30 days and their tokens do not change with the release.
+
 ## 2026-12-28 — maper 1.0.0-alpha4; email-validator and html5 advisories
 
 - `upstream-configuration`: `drupal/maper` 1.0.0-alpha3 → **1.0.0-alpha4**. New code only: no
